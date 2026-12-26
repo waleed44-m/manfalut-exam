@@ -314,7 +314,7 @@ const get=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return
 const grade=p=>p>=85?'ممتاز':p>=75?'جيد جداً':p>=60?'جيد':'يحتاج إعادة تدريب';
 const btn=(t,f,c='go')=>{const b=el('button',c,t);b.onclick=f;return b};
 let U=null,S;
-const send=(title,score,total)=>{const p=Math.round(score/total*100);fetch(SEND_URL,{method:'POST',mode:'no-cors',body:new URLSearchParams({name:U.name,job:U.job,dept:U.dept+' | '+title,score,total,percent:p,grade:grade(p)})}).catch(()=>{})};
+const send=(title,score,total)=>{const p=Math.round(score/total*100);fetch(SEND_URL,{method:'POST',mode:'no-cors',body:new URLSearchParams({name:U.name||'بدون اسم',job:'',dept:U.dept+' | '+title,score,total,percent:p,grade:grade(p)})}).catch(()=>{})};
 /* 25 سؤالًا: غير المُشاهد أولًا */
 const choose=k=>{const d=DEPTS[U.dept],pool=k=='gen'?Q.filter(q=>q.o.length):B[k],seen=new Set(S.seen[k]||[]);
 const rel=q=>k=='gen'&&(!d||has(q,d)||has(q,COMMON))?0:1;
@@ -322,21 +322,27 @@ let fresh=mix(pool.filter(q=>!seen.has(q.q)));if(fresh.length<25){const old=mix(
 const l=fresh.sort((a,b)=>rel(a)-rel(b)).slice(0,25);l.forEach(q=>seen.add(q.q));S.seen[k]=[...seen];put(U.key,S);
 return l.sort((a,b)=>pool.indexOf(a)-pool.indexOf(b))};
 const run=k=>{const list=choose(k),ans=[];let i=0;
-const show=()=>{const q=list[i];v.innerHTML='';v.append(el('p','',U.name+' • '+N[k]+' • سؤال '+(i+1)+' من '+list.length),el('h3','',q.q));
-mix(q.o.map((_,j)=>j)).forEach(j=>v.append(btn(q.o[j],()=>{ans[i]=j;if(++i<list.length)show();else{S.done[k]=[list.filter((x,n)=>ans[n]==x.a).length,list.length];put(U.key,S);send(N[k],...S.done[k]);hub()}},'opt')));scrollTo(0,0)};show()};
-const hub=()=>{if(Object.keys(N).every(k=>S.done[k]))return cert();v.innerHTML='';v.append(el('h2','','أهلًا '+U.name),el('p','','أكمل التقييمات الأربعة (25 سؤالًا لكل تقييم) لتظهر شهادة الدرجات.'));
+const show=()=>{const q=list[i];v.innerHTML='';v.append(el('p','',(U.name?U.name+' • ':'')+U.dept+' • '+N[k]+' • سؤال '+(i+1)+' من '+list.length),el('h3','',q.q));
+mix(q.o.map((_,j)=>j)).forEach(j=>v.append(btn(q.o[j],()=>{ans[i]=j;if(++i<list.length)show();else{S.done[k]=[list.filter((x,n)=>ans[n]==x.a).length,list.length];put(U.key,S);send(N[k],...S.done[k]);review(k,list,ans)}},'opt')));scrollTo(0,0)};show()};
+const review=(k,list,ans)=>{v.innerHTML='';const [ok,total]=S.done[k],line=(t,c)=>{const e=el('p','',t);e.style.cssText='color:'+c+';font-weight:700;margin:4px 0';return e};
+v.append(el('h2','','مراجعة إجابات '+N[k]),el('h3','','✔ الإجابات الصحيحة: '+ok+' • ✘ الإجابات الخاطئة: '+(total-ok)));
+list.forEach((q,j)=>{const good=ans[j]==q.a,box=el('div','','');box.style.cssText='border:2px solid '+(good?'#1d6f50':'#b3261e')+';border-radius:10px;padding:10px 14px;margin:10px 0;background:#fff;color:#111';
+box.append(el('b','',(j+1)+'. '+q.q),line((good?'✔ إجابتك صحيحة: ':'✘ إجابتك خاطئة: ')+q.o[ans[j]],good?'#1d6f50':'#b3261e'));if(!good)box.append(line('التصحيح: '+q.o[q.a],'#1d6f50'));v.append(box)});
+const done=Object.keys(S.done).length;v.append(btn(done<Object.keys(N).length?'المستوى التقييمي '+NM[done]+' ←':'عرض شهادة الدرجات ←',()=>{const nx=Object.keys(N).find(x=>!S.done[x]);nx?run(nx):hub()}));scrollTo(0,0)};
+const hub=()=>{if(Object.keys(N).every(k=>S.done[k]))return cert();v.innerHTML='';v.append(el('h2','',U.name?'أهلًا '+U.name:'تقييم قسم '+U.dept),el('p','','أكمل التقييمات الأربعة (25 سؤالًا لكل تقييم) لتظهر شهادة الدرجات.'));
 for(const k in N){const d=S.done[k],b=btn(N[k]+(d?' ✔ '+d[0]+' من '+d[1]:' — ابدأ'),()=>run(k),'opt');b.disabled=!!d;v.append(b)}scrollTo(0,0)};
 const cert=()=>{v.innerHTML='';const c=el('div','cert',''),t=el('table','',''),row=(a,h='td')=>{const r=t.insertRow();a.forEach(x=>r.append(el(h,'',x)))};
 row(['التقييم','الدرجة','النسبة','التقدير'],'th');let s=0,n=0;for(const k in N){const[a,b]=S.done[k],p=Math.round(a/b*100);s+=a;n+=b;row([N[k],a+' / '+b,p+'%',grade(p)])}
 const p=Math.round(s/n*100);row(['الإجمالي',s+' / '+n,p+'%',grade(p)],'th');
 const g=el('div','sig','');g.append(el('span','','مسئول التقييم: ............'),el('span','','مدير المستشفى: ............'));
-c.append(el('h3','','مستشفى منفلوط المركزي'),el('h2','','🎓 شهادة درجات التقييم'),el('p','','الاسم: '+U.name),el('p','','الوظيفة: '+U.job+' — القسم: '+U.dept),t,el('p','','التاريخ: '+new Date().toLocaleDateString('ar-EG')),g);
+c.append(el('h3','','مستشفى منفلوط المركزي'),el('h2','','🎓 شهادة درجات التقييم'),...(U.name?[el('p','','الاسم: '+U.name)]:[]),el('p','','القسم: '+U.dept),t,el('p','','التاريخ: '+new Date().toLocaleDateString('ar-EG')),g);
 send('الإجمالي',s,n);const x=btn('🖨 طباعة / حفظ PDF',()=>print()),y=btn('خروج',()=>examHome());x.classList.add('noprint');y.classList.add('noprint');v.append(c,x,y);S.done={};put(U.key,S);scrollTo(0,0)};
 examHome=()=>{clearInterval(T);v.innerHTML='';const inp=t=>{const e=el('input','',undefined);e.value='';e.placeholder=t;e.setAttribute('aria-label',t);e.maxLength=80;return e};
-const n=inp('الاسم ثلاثي'),j=inp('الوظيفة'),d=el('select','','');d.setAttribute('aria-label','القسم');d.add(new Option('— اختر القسم —',''));Object.keys(DEPTS).forEach(k=>d.add(new Option(k,k)));
+const d=el('select','','');d.setAttribute('aria-label','القسم');d.add(new Option('— اختر القسم —',''));Object.keys(DEPTS).forEach(k=>d.add(new Option(k,k)));
 const m=el('p','','');m.setAttribute('role','status');
-v.append(el('h2','','📝 التقييم'),n,j,d,btn('دخول',()=>{const name=n.value.trim().replace(/\s+/g,' ');if(name.split(' ').length<3||!j.value.trim()||!d.value){m.textContent='اكتب الاسم ثلاثيًا والوظيفة واختر القسم';return}
-U={name,job:j.value.trim(),dept:d.value,key:'eval:'+name+':'+d.value};S=get(U.key);S.seen=S.seen||{};S.done=S.done||{};hub()}),m)};
+const n=inp('الاسم (اختياري)');v.append(el('h2','','📝 التقييم'),n,d,btn('دخول',()=>{if(!d.value){m.textContent='اختر القسم أولًا';return}
+U={name:n.value.trim().replace(/\s+/g,' '),dept:d.value,key:'eval:'+d.value};S=get(U.key);S.seen=S.seen||{};S.done={};
+hub()}),m)};
 home();
 })();
 </script>
