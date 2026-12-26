@@ -329,7 +329,7 @@ for(const k in N){const d=S.done[k],b=btn(N[k]+(d?' ✔ '+d[0]+' من '+d[1]:' �
 const cert=()=>{v.innerHTML='';const c=el('div','cert',''),t=el('table','',''),row=(a,h='td')=>{const r=t.insertRow();a.forEach(x=>r.append(el(h,'',x)))};
 row(['التقييم','الدرجة','النسبة','التقدير'],'th');let s=0,n=0;for(const k in N){const[a,b]=S.done[k],p=Math.round(a/b*100);s+=a;n+=b;row([N[k],a+' / '+b,p+'%',grade(p)])}
 const p=Math.round(s/n*100);row(['الإجمالي',s+' / '+n,p+'%',grade(p)],'th');
-const g=el('div','sig','');g.append(el('span','','مسئول الجودة: ............'),el('span','','مدير المستشفى: ............'));
+const g=el('div','sig','');g.append(el('span','','مسئول التقييم: ............'),el('span','','مدير المستشفى: ............'));
 c.append(el('h3','','مستشفى منفلوط المركزي'),el('h2','','🎓 شهادة درجات التقييم'),el('p','','الاسم: '+U.name),el('p','','الوظيفة: '+U.job+' — القسم: '+U.dept),t,el('p','','التاريخ: '+new Date().toLocaleDateString('ar-EG')),g);
 send('الإجمالي',s,n);const x=btn('🖨 طباعة / حفظ PDF',()=>print()),y=btn('خروج',()=>examHome());x.classList.add('noprint');y.classList.add('noprint');v.append(c,x,y);S.done={};put(U.key,S);scrollTo(0,0)};
 examHome=()=>{clearInterval(T);v.innerHTML='';const inp=t=>{const e=el('input','',undefined);e.value='';e.placeholder=t;e.setAttribute('aria-label',t);e.maxLength=80;return e};
